@@ -1,0 +1,16 @@
+@import "tailwindcss";
+@import "./stitch-theme.css";
+
+/* Base styles carried over from the Stitch export. */
+@layer base {
+  html, body { margin: 0; padding: 0; }
+  body { overscroll-behavior: none; }
+  main > :first-child { margin-top: 0 !important; }
+  main > :last-child { margin-bottom: 0 !important; }
+}
+::-webkit-scrollbar { display: none; }
+
+/* Tabular figures for all streaming numbers (DESIGN.md: "zero horizontal jitter"). */
+.font-mono-data-sm, .font-mono-data-md, .font-mono-data-lg, .font-mono-data-xl {
+  font-feature-settings: 'tnum' 1, 'zero' 1;
+}
