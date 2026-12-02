@@ -1,0 +1,12 @@
+{
+  "name": "@nexora/telemetry",
+  "version": "0.1.0",
+  "private": true,
+  "type": "commonjs",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "files": ["dist", "preload.cjs"],
+  "scripts": { "build": "tsc -p .", "typecheck": "tsc -p . --noEmit", "test": "bun test" },
+  "dependencies": { "@dash0/opentelemetry": "^6.0.0", "@opentelemetry/api": "^1.9.0", "pino": "^9.0.0" },
+  "devDependencies": { "typescript": "^5.6.0", "@types/node": "^22.0.0" }
+}
