@@ -86,4 +86,83 @@ function installInstrumentationConfig() {
   }
 }
 
-module.exports = { installInstrumentationConfig, scrubUrl, scrubQuery };
+// ---------- tracer-level scrubbing ----------
+// Frameworks create their own spans with URL attributes (Next.js sets http.target to the raw request URL on its
+// BaseServer.handleRequest span). Wrapping the SDK tracer provider's getTracer covers every tracer obtained after
+// start-up, which is how Next.js (and app code) get theirs.
+
+function scrubAttributeValue(key, value) {
+  if (typeof value !== 'string') return value;
+  if (key === 'url.query') return value ? scrubQuery(value) : value;
+  if (URL_KEYS.includes(key) && value.includes('?')) return scrubUrl(value);
+  return value;
+}
+
+function scrubAttributes(attrs) {
+  if (!attrs || typeof attrs !== 'object') return attrs;
+  const out = {};
+  for (const k of Object.keys(attrs)) out[k] = scrubAttributeValue(k, attrs[k]);
+  return out;
+}
+
+function wrapSpan(span) {
+  if (!span || span.__nexoraScrubbed) return span;
+  try {
+    const setAttribute = span.setAttribute.bind(span);
+    const setAttributes = span.setAttributes.bind(span);
+    span.setAttribute = (k, v) => setAttribute(k, scrubAttributeValue(k, v));
+    span.setAttributes = (a) => setAttributes(scrubAttributes(a));
+    Object.defineProperty(span, '__nexoraScrubbed', { value: true });
+  } catch { /* leave span as is */ }
+  return span;
+}
+
+function wrapTracer(api, tracer) {
+  const startSpan = (name, options, ctx) => {
+    const opts = options && options.attributes ? Object.assign({}, options, { attributes: scrubAttributes(options.attributes) }) : options;
+    return wrapSpan(tracer.startSpan(name, opts, ctx));
+  };
+  return {
+    startSpan,
+    startActiveSpan(name, ...args) {
+      const fn = args.pop();
+      const [options, ctx] = args;
+      const parent = ctx ?? api.context.active();
+      const span = startSpan(name, options, parent);
+      return api.context.with(api.trace.setSpan(parent, span), fn, undefined, span);
+    },
+  };
+}
+
+/** Must run after require('@dash0/opentelemetry'). Returns true when the SDK provider is wrapped. */
+function installTracerScrubbing() {
+  try {
+    const distro = require.resolve('@dash0/opentelemetry');
+    const api = require(require.resolve('@opentelemetry/api', { paths: [distro] }));
+    const proxy = api.trace.getTracerProvider();
+    const delegate = typeof proxy.getDelegate === 'function' ? proxy.getDelegate() : null;
+    if (!delegate || delegate === proxy || typeof delegate.getTracer !== 'function') return false;
+    if (delegate.__nexoraScrubbed) return true;
+    const getTracer = delegate.getTracer.bind(delegate);
+    const cache = new Map();
+    delegate.getTracer = (name, version, options) => {
+      const key = `${name}@${version ?? ''}`;
+      if (!cache.has(key)) cache.set(key, wrapTracer(api, getTracer(name, version, options)));
+      return cache.get(key);
+    };
+    Object.defineProperty(delegate, '__nexoraScrubbed', { value: true });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Fail closed for traces when scrubbing cannot be installed. */
+function disableTracing() {
+  try {
+    const distro = require.resolve('@dash0/opentelemetry');
+    require(require.resolve('@opentelemetry/api', { paths: [distro] })).trace.disable();
+  } catch { /* nothing registered */ }
+}
+
+module.exports = { installInstrumentationConfig, installTracerScrubbing, disableTracing, scrubUrl, scrubQuery };

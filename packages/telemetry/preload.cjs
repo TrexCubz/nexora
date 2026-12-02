@@ -41,3 +41,11 @@ try {
 } catch (e) {
   console.warn('[nexora-telemetry] failed to load @dash0/opentelemetry; continuing without telemetry', e && e.message);
 }
+// URL scrubbing for spans created by frameworks (e.g. Next.js http.target). Fail closed for traces.
+if (env.DASH0_DISABLE !== 'true') {
+  const cfg = require('./instrumentation-config.cjs');
+  if (!cfg.installTracerScrubbing()) {
+    cfg.disableTracing();
+    console.warn('[nexora-telemetry] could not install span URL redaction; tracing disabled');
+  }
+}

@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 import { BrowserTelemetry } from '@/components/BrowserTelemetry';
 import { TerminalHeader } from '@/components/TerminalHeader';
-import { isIndexable, siteUrl } from '@/lib/site';
+import { siteUrl } from '@/lib/site';
 import './globals.css';
 
 const description = 'NEXORA is a Bitcoin paper-trading terminal: live market data, simulated trading and AI market analysis. Simulated trading only; no real funds.';
@@ -15,8 +15,7 @@ export const metadata: Metadata = {
   keywords: ['NEXORA', 'Bitcoin', 'paper trading', 'BTC', 'trading terminal', 'simulated trading'],
   openGraph: { type: 'website', siteName: 'NEXORA', title: 'NEXORA Institutional Terminal', description },
   twitter: { card: 'summary', title: 'NEXORA Institutional Terminal', description },
-  // Evaluated at build time: build production with NEXORA_ENV=production and NEXORA_SITE_URL set.
-  robots: isIndexable() ? { index: true, follow: true } : { index: false, follow: false },
+  // Crawling is controlled at runtime by app/robots.ts (only production with NEXORA_SITE_URL is indexable).
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {

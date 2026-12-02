@@ -38,8 +38,9 @@ Dashboards and alerts key on metric names, not `service.name`, so modules can be
 - Market data is shown as LIVE only when `FeedHealth.status()` returns `LIVE` (connected AND fresh).
 - Query-string values on auto-instrumented HTTP and `fetch` spans are replaced with `REDACTED` (e.g. Supabase
   `?code=`), except parameters listed in `NEXORA_TELEMETRY_SAFE_QUERY_PARAMS`
-  (default `interval,limit,symbol,timeframe,page,from,to`). If this redaction cannot be installed, the preload
-  disables telemetry rather than export unredacted URLs.
+  (default `interval,limit,symbol,timeframe,page,from,to`). The same scrubbing is applied at the tracer level to
+  spans created by frameworks (Next.js puts the raw URL in `http.target`). If either cannot be installed, the
+  preload disables telemetry (or tracing) rather than export unredacted URLs.
 
 ## Modules
 
