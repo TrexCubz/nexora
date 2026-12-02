@@ -1,0 +1,16 @@
+{
+  "name": "@nexora/market-data",
+  "version": "0.1.0",
+  "private": true,
+  "type": "commonjs",
+  "main": "dist/index.js",
+  "scripts": {
+    "build": "tsc -p .",
+    "typecheck": "tsc -p . --noEmit",
+    "test": "bun test test/worker.test.ts",
+    "test:e2e": "tsc -p . && node test/e2e/run.mjs",
+    "start": "node --require @nexora/telemetry/preload.cjs dist/index.js"
+  },
+  "dependencies": { "@nexora/telemetry": "*" },
+  "devDependencies": { "typescript": "^5.6.0", "@types/node": "^22.0.0" }
+}

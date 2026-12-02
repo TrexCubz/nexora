@@ -40,7 +40,7 @@ describe('market data freshness', () => {
     const f = new FeedHealth('binance', 'BTC-USD', 'websocket', 5_000);
     const t0 = Date.now();
     expect(f.status(t0)).toBe('DISCONNECTED');
-    f.onConnected();
+    f.onConnected(t0);
     expect(f.status(t0)).toBe('NO_DATA');
     expect(f.onTick({ price: 67_842.2, bid: 67_842, ask: 67_842.5, exchangeTimeMs: t0 }, t0)).toBe(true);
     expect(f.status(t0 + 1_000)).toBe('LIVE');
@@ -49,6 +49,11 @@ describe('market data freshness', () => {
     expect(f.status(t0 + 6_000)).toBe('STALE');
     f.onDisconnected();
     expect(f.status(t0 + 6_000)).toBe('DISCONNECTED');
+    // Reconnected: old data is not LIVE until a new valid tick arrives on this connection.
+    f.onConnected(t0 + 6_100);
+    expect(f.status(t0 + 6_200)).toBe('STALE');
+    expect(f.onTick({ price: 67_900, exchangeTimeMs: t0 + 6_300 }, t0 + 6_300)).toBe(true);
+    expect(f.status(t0 + 6_400)).toBe('LIVE');
   });
 
   test('AI refuses to run on non-live or stale data', () => {

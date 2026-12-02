@@ -52,7 +52,12 @@ export class FeedHealth {
 
   attrs() { return { [ATTR.marketProvider]: this.provider, [ATTR.marketSymbol]: this.symbol, [ATTR.feedKind]: this.kind }; }
 
-  onConnected(): void { this.connected = true; }
+  private connectedSinceMs = 0;
+
+  onConnected(nowMs = Date.now()): void {
+    this.connected = true;
+    this.connectedSinceMs = nowMs;
+  }
 
   onDisconnected(): void {
     if (this.connected) safely(() => disconnects().add(1, this.attrs()));
@@ -63,13 +68,18 @@ export class FeedHealth {
   onTick(t: Tick, nowMs = Date.now()): boolean {
     const reason = validate(t, this.lastExchangeTimeMs, nowMs);
     if (reason) {
-      safely(() => invalid().add(1, { ...this.attrs(), [ATTR.invalidReason]: reason }));
+      this.recordInvalid(reason);
       return false;
     }
     this.lastExchangeTimeMs = t.exchangeTimeMs;
     this.lastValidUpdateMs = nowMs;
     safely(() => updates().add(1, this.attrs()));
     return true;
+  }
+
+  /** For messages that cannot even be parsed into a Tick (use reason 'schema'). */
+  recordInvalid(reason: InvalidReason): void {
+    safely(() => invalid().add(1, { ...this.attrs(), [ATTR.invalidReason]: reason }));
   }
 
   recordRequest(outcome: 'success' | 'error' | 'timeout' | 'rate_limited', durationMs: number): void {
@@ -88,6 +98,8 @@ export class FeedHealth {
   status(nowMs = Date.now()): FeedStatus {
     if (this.kind === 'websocket' && !this.connected) return 'DISCONNECTED';
     if (this.lastValidUpdateMs === null) return 'NO_DATA';
+    // After a reconnect, data received on the previous connection never counts as LIVE.
+    if (this.kind === 'websocket' && this.lastValidUpdateMs < this.connectedSinceMs) return 'STALE';
     return nowMs - this.lastValidUpdateMs <= this.liveMaxAgeMs ? 'LIVE' : 'STALE';
   }
 

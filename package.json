@@ -1,0 +1,12 @@
+{
+  "name": "nexora",
+  "private": true,
+  "workspaces": ["packages/*", "apps/*"],
+  "engines": { "node": ">=22.15" },
+  "scripts": {
+    "build": "npm run build --workspace @nexora/telemetry && npm run build --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "npm test --workspaces --if-present",
+    "test:e2e": "npm run test:e2e --workspaces --if-present"
+  }
+}
