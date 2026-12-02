@@ -31,6 +31,11 @@ if (!hasCredentials || !env.DASH0_OTEL_COLLECTOR_BASE_URL) {
     console.warn('[nexora-telemetry] set OTEL_SERVICE_NAME per process (nexora-web, nexora-market-data, nexora-discord)');
   }
 }
+// URL query scrubbing for http + fetch spans. Fail closed: if it cannot be installed, do not export at all.
+if (env.DASH0_DISABLE !== 'true' && !require('./instrumentation-config.cjs').installInstrumentationConfig()) {
+  env.DASH0_DISABLE = 'true';
+  console.warn('[nexora-telemetry] could not install URL redaction for auto-instrumentation; telemetry disabled');
+}
 try {
   require('@dash0/opentelemetry');
 } catch (e) {

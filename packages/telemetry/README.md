@@ -36,6 +36,10 @@ Dashboards and alerts key on metric names, not `service.name`, so modules can be
   instead of letting the model fill gaps.
 - Ledger reconciliation is read-only: `reportReconciliation` emits metrics and audit logs; humans decide on fixes.
 - Market data is shown as LIVE only when `FeedHealth.status()` returns `LIVE` (connected AND fresh).
+- Query-string values on auto-instrumented HTTP and `fetch` spans are replaced with `REDACTED` (e.g. Supabase
+  `?code=`), except parameters listed in `NEXORA_TELEMETRY_SAFE_QUERY_PARAMS`
+  (default `interval,limit,symbol,timeframe,page,from,to`). If this redaction cannot be installed, the preload
+  disables telemetry rather than export unredacted URLs.
 
 ## Modules
 
@@ -57,4 +61,5 @@ Dashboards and alerts key on metric names, not `service.name`, so modules can be
 
 ```sh
 npm install && npm run typecheck && npm test
+npm run test:e2e   # real Dash0 distribution -> local OTLP receiver: signals, headers, resource, redaction, no-credentials mode
 ```
