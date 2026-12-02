@@ -1,0 +1,31 @@
+{
+  "name": "@nexora/web",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "OTEL_SERVICE_NAME=nexora-web NODE_OPTIONS='--require @nexora/telemetry/preload.cjs' next dev",
+    "build": "next build",
+    "start": "OTEL_SERVICE_NAME=nexora-web NODE_OPTIONS='--require @nexora/telemetry/preload.cjs' next start",
+    "typecheck": "next typegen && tsc --noEmit",
+    "test": "bun test test/feed-label.test.ts",
+    "test:e2e": "node test/e2e/run.mjs"
+  },
+  "dependencies": {
+    "@dash0/sdk-web": "^0.36.0",
+    "@nexora/telemetry": "*",
+    "next": "^16.5.0",
+    "pg": "^8.23.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "server-only": "^0.0.1"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4.3.5",
+    "@types/node": "^22.0.0",
+    "@types/pg": "^8.23.1",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.2.0",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^5.6.0"
+  }
+}
